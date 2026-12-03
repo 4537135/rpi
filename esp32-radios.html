@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ESP32 radio wiring</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a clean connection sheet to wire from, no rats-nest
+   IDEA a breakout hookup card: each module pin annotated with its target
+   PICTURE four module cards, every pin labelled with its ESP32 pin
+   COLOUR white sheet, near-black ink, one colour per signal
+   TYPE Barlow Semi Condensed headings + Barlow text, JetBrains Mono pins
+   LAYOUT bus strip on top, 2x2 module cards, pin table; stacks on phone */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1418);--plate:light-dark(#ffffff,#141d24);--ink:light-dark(#14202a,#e8eef3);--mute:light-dark(#5b6670,#9aa6b0);--line:light-dark(#d7dde2,#273139);--soft:light-dark(#f3f5f7,#1a242c);
+--sck:light-dark(#b85e00,#f2a03a);--mosi:light-dark(#1d5fd0,#6fa6ff);--miso:light-dark(#07857a,#3fd0bb);--csn:light-dark(#ad2280,#f27ac9);--ce:light-dark(#2b8a3a,#67cf78);--irq:light-dark(#6b7480,#9aa6b2);--v33:light-dark(#d11f2f,#ff6b74);--gnd:light-dark(#232b33,#cbd3da)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(22px,3.3vw,48px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1180px;margin-inline:auto}
+.alt{background:var(--soft)}
+h1,h2,h3{font-family:"Barlow Semi Condensed",Barlow,sans-serif;line-height:1.05;letter-spacing:-.01em;margin:0}
+h1{font-size:clamp(30px,4.2vw,46px);font-weight:700;text-wrap:balance;max-width:22ch}
+h2{font-size:26px;font-weight:700;margin-bottom:14px}
+.lede{font-size:17px;max-width:68ch;margin:14px 0 16px}
+.note{color:var(--mute);font-size:14px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;list-style:none;padding:0;margin:14px 0 0;font:600 14px "Barlow Semi Condensed",sans-serif}
+.legend li{display:flex;align-items:center;gap:7px;white-space:nowrap}
+.chip{display:inline-flex;align-items:center;gap:6px;font:600 13px/1 "JetBrains Mono",monospace;padding:4px 8px;border-radius:5px;background:color-mix(in srgb,var(--c) 16%,var(--bg));color:var(--c);border:1px solid color-mix(in srgb,var(--c) 45%,transparent);white-space:nowrap}
+.dotc{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+.c-sck{--c:var(--sck)}.c-mosi{--c:var(--mosi)}.c-miso{--c:var(--miso)}.c-csn{--c:var(--csn)}.c-ce{--c:var(--ce)}.c-irq{--c:var(--irq)}.c-v33{--c:var(--v33)}.c-gnd{--c:var(--gnd)}
+#bus{display:block;width:100%;max-width:760px;height:auto;margin-top:8px}
+svg text{font-family:"Barlow Semi Condensed",sans-serif;fill:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.card{background:var(--plate);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.card h3{font-size:19px;font-weight:700;padding:13px 16px 11px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.card h3 small{font:500 13px Barlow,sans-serif;color:var(--mute)}
+.rows{padding:6px 10px 10px}
+.row{display:grid;grid-template-columns:24px 1fr auto;align-items:center;gap:10px;padding:7px 6px;border-bottom:1px solid color-mix(in srgb,var(--line) 55%,transparent)}
+.row:last-child{border-bottom:0}
+.pnum{font:600 12px/1 "JetBrains Mono",monospace;color:var(--mute);text-align:center}
+.pname{font-weight:600}
+.pname .alt2{color:var(--mute);font-weight:400;font-size:13px}
+.arrow{color:var(--mute);margin:0 2px}
+.opt{opacity:.6}
+.tbl{background:var(--plate);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:600;color:var(--mute);font-size:13px;border-bottom:1.5px solid var(--ink);padding:9px 12px}
+td{border-bottom:1px solid var(--line);padding:8px 12px}
+td.n{font-family:"JetBrains Mono",monospace;font-weight:600;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.snip{background:var(--plate);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-top:18px}
+.snip header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
+.snip h3{font-size:18px}
+pre{overflow-x:auto;margin:0;background:var(--soft);border-radius:6px;padding:12px 14px;font:13px/1.6 "JetBrains Mono",monospace}
+code{font-family:"JetBrains Mono",monospace}
+button{font:600 15px Barlow,sans-serif;color:var(--ink);background:var(--plate);border:1.5px solid var(--ink);border-radius:6px;min-height:40px;padding:0 14px;cursor:pointer}
+button:hover{background:var(--soft)}
+button:focus-visible{outline:3px solid var(--mosi);outline-offset:2px}
+.rules{columns:2 300px;column-gap:38px;padding-left:20px;margin:0}
+.rules li{margin-bottom:9px;break-inside:avoid}
+.rules b{font-weight:600}
+@media(max-width:720px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media print{:root{color-scheme:light}body{background:#fff}.alt{background:#fff}button{display:none}.card,.tbl,.snip{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Wiring 3&times; nRF24L01+ and a CC1101 to an ESP32</h1>
+<p class="lede">All four modules share one SPI bus &mdash; the same three wires (SCK, MOSI, MISO) go to every module. Each module then gets its own chip-select, and the radios get their CE or GDO control pins. Read each card as: <b>module pin &rarr; ESP32 pin</b>.</p>
+<p class="note">These GPIOs are a safe, conflict-free set (no boot/strapping pins). Use them directly in your own RF24/CC1101 code, or type them into Bruce's pin menu. IRQ/GDO2 lines are optional &mdash; wire them only if your firmware uses interrupts.</p>
+<ul class="legend">
+<li><span class="chip c-sck">SCK&nbsp;18</span></li>
+<li><span class="chip c-mosi">MOSI&nbsp;23</span></li>
+<li><span class="chip c-miso">MISO&nbsp;19</span></li>
+<li><span class="dotc c-csn"></span>CSN / chip-select</li>
+<li><span class="dotc c-ce"></span>CE / GDO0</li>
+<li><span class="dotc c-irq"></span>IRQ / GDO2 (optional)</li>
+<li><span class="dotc c-v33"></span>3.3&nbsp;V</li>
+<li><span class="dotc c-gnd"></span>GND</li>
+</ul>
+<svg id="bus" viewBox="0 0 760 196" role="img" aria-label="One SPI bus (SCK GPIO18, MOSI GPIO23, MISO GPIO19) shared by all four modules."></svg>
+</div></header>
+
+<main class="band"><div class="wrap">
+<div class="grid" id="cards"></div>
+</div></main>
+
+<section class="band alt"><div class="wrap">
+<h2>Every pin used</h2>
+<div class="tbl"><table><thead><tr><th>ESP32 pin</th><th>Connects to</th></tr></thead><tbody id="pt"></tbody></table></div>
+<div class="snip"><header><h3>RF24 constructors (your own code)</h3><button data-copy="c1" type="button">Copy</button></header>
+<pre id="c1">// Shared bus: SCK 18, MOSI 23, MISO 19 (ESP32 VSPI)
+RF24 radio1(17, 33);  // CE, CSN
+RF24 radio2(4,  16);
+RF24 radio3(27, 14);
+// CC1101: CSN 25, GDO0 26, GDO2 39</pre></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Before you power up</h2>
+<ul class="rules">
+<li><b>3.3 V only.</b> 5 V on VCC kills both module types.</li>
+<li><b>Power the radios from a separate 3.3 V regulator,</b> not the ESP32's 3V3 pin &mdash; Wi-Fi plus three PA+LNA radios is too much for the onboard regulator.</li>
+<li><b>10&ndash;100 &micro;F capacitor across VCC/GND at each nRF24.</b> Still required on an ESP32; brown-outs here are the usual "radio not responding".</li>
+<li><b>One common ground</b> between ESP32, regulator and every module.</li>
+<li><b>Fit antennas before transmitting</b> on any PA+LNA module.</li>
+<li><b>Match the CC1101 pin names to its silkscreen</b> &mdash; clone boards vary; SI = MOSI, SO = MISO.</li>
+<li><b>Keep SPI wires short</b> (under ~15 cm); lower the SPI clock if a radio is flaky.</li>
+</ul>
+</div></section>
+
+<script>
+{
+const BUS={SCK:['18','sck'],MOSI:['23','mosi'],MISO:['19','miso']};
+// module pin -> [ESP32 target label, colour class, optional]
+const NRF=(n,ce,csn,irq)=>({name:'nRF24L01+ #'+n,sub:'2.4 GHz',rows:[
+ ['1','GND','',['GND','gnd']],
+ ['2','VCC','',['3.3 V','v33']],
+ ['3','CE','',['GPIO'+ce,'ce']],
+ ['4','CSN','',['GPIO'+csn,'csn']],
+ ['5','SCK','',['SPI bus','sck','bus','18']],
+ ['6','MOSI','',['SPI bus','mosi','bus','23']],
+ ['7','MISO','',['SPI bus','miso','bus','19']],
+ ['8','IRQ','',['GPIO'+irq,'irq',0,0,1]]]});
+const CC={name:'CC1101',sub:'sub-GHz (433/868/915)',rows:[
+ ['','VCC','',['3.3 V','v33']],
+ ['','GND','',['GND','gnd']],
+ ['','SCK','',['SPI bus','sck','bus','18']],
+ ['','MOSI','SI',['SPI bus','mosi','bus','23']],
+ ['','MISO','SO',['SPI bus','miso','bus','19']],
+ ['','CSN','',['GPIO25','csn']],
+ ['','GDO0','',['GPIO26','ce']],
+ ['','GDO2','',['GPIO39','irq',0,0,1]]]};
+const MODS=[NRF(1,17,33,34),NRF(2,4,16,35),NRF(3,27,14,36),CC];
+
+const target=t=>{const[label,c,bus,gpio,opt]=t;
+ const inner=bus?`${label} <span style="opacity:.7">(${gpio})</span>`:label;
+ return `<span class="chip c-${c}${opt?' opt':''}">${inner}</span>`};
+document.getElementById('cards').innerHTML=MODS.map(m=>`<article class="card">
+<h3>${m.name}<small>${m.sub}</small></h3>
+<div class="rows">${m.rows.map(([n,name,alt,t])=>`<div class="row${t[4]?' opt':''}">
+<span class="pnum">${n}</span>
+<span class="pname">${name}${alt?` <span class="alt2">(${alt})</span>`:''}</span>
+<span><span class="arrow">&rarr;</span> ${target(t)}</span></div>`).join('')}</div>
+</article>`).join('');
+
+/* pins-used table */
+const PT=[['GPIO18','SCK &mdash; shared by all four','sck'],['GPIO23','MOSI &mdash; shared by all four','mosi'],['GPIO19','MISO &mdash; shared by all four','miso'],
+['GPIO17','nRF #1 CE','ce'],['GPIO33','nRF #1 CSN','csn'],['GPIO34','nRF #1 IRQ (optional)','irq'],
+['GPIO4','nRF #2 CE','ce'],['GPIO16','nRF #2 CSN','csn'],['GPIO35','nRF #2 IRQ (optional)','irq'],
+['GPIO27','nRF #3 CE','ce'],['GPIO14','nRF #3 CSN','csn'],['GPIO36','nRF #3 IRQ (optional)','irq'],
+['GPIO26','CC1101 GDO0','ce'],['GPIO25','CC1101 CSN','csn'],['GPIO39','CC1101 GDO2 (optional)','irq'],
+['3V3','VCC of all (via regulator)','v33'],['GND','Common ground','gnd']];
+document.getElementById('pt').innerHTML=PT.map(([p,d,c])=>`<tr><td class="n"><span class="dotc c-${c}" style="display:inline-block;vertical-align:-1px;margin-right:7px"></span>${p}</td><td>${d}</td></tr>`).join('');
+
+/* bus strip graphic */
+{const W=760,yb={SCK:46,MOSI:74,MISO:102},EX=14,EW=118,ET=24,EH=120,x0=EX+EW,x1=732;
+ const cols={SCK:getComputedStyle(document.documentElement).getPropertyValue('--sck')};
+ let g=`<rect x="${EX}" y="${ET}" width="${EW}" height="${EH}" rx="8" fill="var(--plate)" stroke="var(--ink)" stroke-width="1.5"/>`;
+ g+=`<text x="${EX+EW/2}" y="${ET+30}" text-anchor="middle" font-weight="700" font-size="16">ESP32</text>`;
+ g+=`<text x="${EX+EW/2}" y="${ET+50}" text-anchor="middle" font-size="12" fill="var(--mute)">VSPI</text>`;
+ Object.entries(yb).forEach(([k,y])=>{const[g2,c]=BUS[k];
+  g+=`<line x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" stroke="var(--${c})" stroke-width="3" stroke-linecap="round"/>`;
+  g+=`<text x="${x0+6}" y="${y-6}" font-size="12" font-weight="600" fill="var(--${c})">${k} &middot; GPIO${g2}</text>`;});
+ const taps=[ {x:250,t:'nRF #1'},{x:380,t:'nRF #2'},{x:510,t:'nRF #3'},{x:650,t:'CC1101'} ];
+ taps.forEach(tp=>{
+  Object.entries(yb).forEach(([k,y])=>{const c=BUS[k][1];g+=`<circle cx="${tp.x}" cy="${y}" r="4" fill="var(--${c})"/>`;});
+  g+=`<line x1="${tp.x}" y1="${yb.SCK}" x2="${tp.x}" y2="150" stroke="var(--mute)" stroke-width="1.5"/>`;
+  g+=`<rect x="${tp.x-46}" y="150" width="92" height="30" rx="6" fill="var(--soft)" stroke="var(--line)"/>`;
+  g+=`<text x="${tp.x}" y="169" text-anchor="middle" font-size="13" font-weight="600">${tp.t}</text>`;});
+ document.getElementById('bus').innerHTML=g;}
+
+/* copy */
+document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',async()=>{
+ const el=document.getElementById(b.dataset.copy);
+ try{await navigator.clipboard.writeText(el.textContent);b.textContent='Copied'}
+ catch(e){const r=document.createRange();r.selectNodeContents(el);const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Selected'}
+ setTimeout(()=>b.textContent='Copy',1600);}));
+}
+</script>
+</body>
+</html>

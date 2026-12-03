@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pi radio wiring</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;600;700&family=Barlow:wght@400;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a technical wiring sheet to print and wire from
+   IDEA an electrical drawing set: schematic, connector map, wire list
+   PICTURE the full schematic, every wire drawn from Pi pin to module pin
+   COLOUR white sheet, near-black ink, one colour per signal type
+   TYPE Barlow Semi Condensed drawing lettering + Barlow text, JetBrains Mono code
+   LAYOUT schematic left, header map sticky right; stacks below 1000px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1418);--plate:light-dark(#ffffff,#121a20);--ink:light-dark(#14202a,#e5ecf1);--mute:light-dark(#5b6670,#97a3ad);--line:light-dark(#d3d9de,#2b363f);--soft:light-dark(#f2f4f6,#19232b);
+--sck:light-dark(#bf6c00,#f3a73a);--mosi:light-dark(#1d5fd0,#76a8ff);--miso:light-dark(#07857a,#3fd0bb);--csn:light-dark(#ad2280,#f27ac9);--ce:light-dark(#2b8a3a,#6fd27e);--irq:light-dark(#66707c,#a9b3bd);--v33:light-dark(#d11f2f,#ff6c75);--gnd:var(--ink);--v5:light-dark(#8a2b2b,#e7a2a2)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin-inline:auto}
+.alt{background:var(--soft)}
+h1,h2,h3{font-family:"Barlow Semi Condensed",Barlow,sans-serif;line-height:1.05;letter-spacing:-.01em;margin:0}
+h1{font-size:clamp(32px,4.4vw,48px);font-weight:700;text-wrap:balance;max-width:22ch}
+h2{font-size:28px;font-weight:700;margin-bottom:12px}
+h3{font-size:21px;font-weight:700}
+.head{padding-bottom:12px}
+.lede{font-size:17px;max-width:68ch;margin:14px 0 18px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;list-style:none;padding:0;margin:0;font:600 15px "Barlow Semi Condensed",sans-serif}
+.legend li{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.legend i{display:inline-block;width:26px;height:0;border-top:3px solid var(--c)}
+.legend i.dash{border-top-style:dashed}
+.legend .key{color:var(--mute);font-weight:400}
+.c-sck{--c:var(--sck)}.c-mosi{--c:var(--mosi)}.c-miso{--c:var(--miso)}.c-csn{--c:var(--csn)}.c-ce{--c:var(--ce)}.c-irq{--c:var(--irq)}.c-v33{--c:var(--v33)}.c-gnd{--c:var(--gnd)}.c-v5{--c:var(--v5)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:32px;align-items:start}
+.sheet{margin:0;background:var(--plate);border:1.5px solid var(--ink);border-radius:4px;padding:16px;box-shadow:0 0 0 4px var(--plate),0 0 0 5px var(--line)}
+.scroll{overflow-x:auto}
+#sch{display:block;width:100%;min-width:700px;height:auto}
+#hdr{display:block;width:100%;height:auto}
+aside{position:sticky;top:16px}
+aside h2{font-size:22px;margin-bottom:4px}
+figcaption{font-size:15px;color:var(--mute);margin-top:10px;max-width:70ch}
+svg text{font-family:"Barlow Semi Condensed",sans-serif;font-size:13px;fill:var(--ink)}
+svg .g{fill:var(--mute)}
+svg .b{font-weight:600}
+svg .big{font-size:17px;font-weight:700}
+svg .mono{font-family:"JetBrains Mono",monospace;font-size:11.5px}
+svg .tf{fill:var(--c)}
+.blk{fill:var(--plate);stroke:var(--ink);stroke-width:1.5}
+.rule{stroke:var(--line);stroke-width:1}
+.pbox{fill:var(--soft);stroke:var(--line)}
+.pin{fill:var(--ink)}
+.w{fill:none;stroke:var(--c);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.w.c-v5{stroke-dasharray:7 4}
+.dot{fill:var(--c)}
+.hp{fill:var(--c);stroke:var(--c)}
+.hu{fill:var(--soft);stroke:var(--line)}
+.hn{font-size:11px;font-weight:600;fill:var(--bg)}
+.hnu{font-size:11px;fill:var(--mute)}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin:0 0 18px}
+#prog{font-weight:600;white-space:nowrap}
+button{font:600 15px Barlow,sans-serif;color:var(--ink);background:var(--plate);border:1.5px solid var(--ink);border-radius:6px;min-height:44px;padding:0 16px;cursor:pointer}
+button:hover{background:var(--soft)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--mosi);outline-offset:2px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:20px}
+.card{background:var(--plate);border:1px solid var(--line);border-radius:6px;padding:16px 16px 8px}
+.sub{margin:2px 0 10px;color:var(--mute);font-size:15px}
+.sub code{font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:600;color:var(--mute);font-size:13px;border-bottom:1.5px solid var(--ink);padding:6px 8px}
+td{border-bottom:1px solid var(--line);padding:6px 8px;vertical-align:middle}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.ck{width:44px;padding:0}
+td.ck label{display:flex;align-items:center;justify-content:center;width:44px;height:40px;cursor:pointer}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--ce);margin:0}
+tr.done td:not(.ck){color:var(--mute);text-decoration:line-through;text-decoration-color:var(--line)}
+.sw{display:inline-block;width:12px;height:12px;border-radius:2px;background:var(--c);margin-right:8px;vertical-align:-1px}
+.pn{color:var(--mute);font-variant-numeric:tabular-nums;margin-right:6px}
+.note{color:var(--mute);font-size:14px}
+.code{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:20px}
+.snip{background:var(--plate);border:1px solid var(--line);border-radius:6px;padding:14px 16px}
+.snip header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
+.snip p{margin:0 0 8px;font-size:15px;color:var(--mute)}
+pre{overflow-x:auto;margin:0;background:var(--soft);border-radius:4px;padding:12px 14px;font:13px/1.6 "JetBrains Mono",monospace}
+code{font-family:"JetBrains Mono",monospace;overflow-wrap:anywhere}
+.rules{columns:2 340px;column-gap:40px;padding-left:20px;margin:0}
+.rules li{margin-bottom:10px;break-inside:avoid}
+.rules b{font-weight:600}
+@media(max-width:1000px){.top{grid-template-columns:minmax(0,1fr)}aside{position:static;max-width:460px}}
+@media(max-width:600px){table{font-size:14px}th,td{padding:6px 4px}.sheet{padding:10px}}
+@media print{:root{color-scheme:light}body{background:#fff}.band{padding:12px 0}.alt{background:#fff}button,.bar button{display:none}.top{grid-template-columns:minmax(0,1fr) 300px;gap:16px}#sch{min-width:0}aside{position:static}.sheet,.card,.snip{break-inside:avoid}.wires{break-before:page}}
+</style>
+</head>
+<body>
+<header class="band head"><div class="wrap">
+<h1>Three nRF24L01+ and a CC1101 on one Raspberry Pi</h1>
+<p class="lede">SPI modules share a bus rather than chain: all modules on a bus share the clock and data wires, and each gets its own chip-select wire. nRF #1 and #2 use SPI0, while nRF #3 and the CC1101 use SPI1. A separate 3.3&nbsp;V regulator powers all four.</p>
+<ul class="legend">
+<li class="c-sck"><i></i>SCK</li>
+<li class="c-mosi"><i></i>MOSI</li>
+<li class="c-miso"><i></i>MISO</li>
+<li class="c-csn"><i></i>CSN (chip select)</li>
+<li class="c-ce"><i></i>CE / GDO0</li>
+<li class="c-irq"><i></i>IRQ / GDO2</li>
+<li class="c-v33"><i></i>3.3 V</li>
+<li class="c-gnd"><i></i>GND</li>
+<li class="c-v5"><i class="dash"></i>5 V</li>
+</ul>
+</div></header>
+
+<main class="band" style="padding-top:20px"><div class="wrap top">
+<figure class="sheet">
+<div class="scroll"><svg id="sch" viewBox="0 0 820 1010" role="img" aria-label="Schematic: Raspberry Pi SPI0 wired to nRF24L01+ number 1 and 2, SPI1 wired to nRF24L01+ number 3 and the CC1101, all four powered from a separate 3.3 volt regulator fed from the Pi's 5 volt pin."></svg></div>
+<figcaption>A dot means wires are joined. A hop means two wires cross without touching. The SCK, MOSI and MISO wires each run to both modules on the same bus.</figcaption>
+</figure>
+<aside>
+<figure class="sheet">
+<h2>Header pin map</h2>
+<svg id="hdr" viewBox="0 0 380 640" role="img" aria-label="Raspberry Pi 40-pin header with the 20 pins used here coloured by signal."></svg>
+<figcaption>The board is seen from above, turned so the header runs down its right edge and the USB ports are at the bottom. Pin 1 is the square pad. Grey pins are not used.</figcaption>
+</figure>
+</aside>
+</div></main>
+
+<section class="band alt wires"><div class="wrap">
+<h2>Wire list</h2>
+<div class="bar"><span id="prog">0 of 32 wires done</span><button id="reset" type="button">Clear ticks</button><span class="note">Tick each wire as you connect it. Ticks are saved in this browser only.</span></div>
+<div class="cards" id="cards"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Software setup</h2>
+<div class="code">
+<div class="snip"><header><h3>1. Enable both SPI buses</h3><button type="button" data-copy="c1">Copy</button></header>
+<p>Add these lines to <code>/boot/firmware/config.txt</code> (on older OS versions, <code>/boot/config.txt</code>), then reboot.</p>
+<pre id="c1">dtparam=spi=on
+dtoverlay=spi1-2cs</pre>
+<p style="margin-top:8px">Run <code>ls /dev/spidev*</code>. You should see <code>spidev0.0</code>, <code>spidev0.1</code>, <code>spidev1.0</code> and <code>spidev1.1</code>.</p></div>
+<div class="snip"><header><h3>2. nRF24 radios (RF24, C++)</h3><button type="button" data-copy="c2">Copy</button></header>
+<p>The second number selects the spidev device. For SPI1, add 10.</p>
+<pre id="c2">#include &lt;RF24/RF24.h&gt;
+
+RF24 radio1(22, 0);   // CE GPIO22, /dev/spidev0.0
+RF24 radio2(24, 1);   // CE GPIO24, /dev/spidev0.1
+RF24 radio3(5, 10);   // CE GPIO5,  /dev/spidev1.0
+
+// give each radio its own channel
+radio1.begin(); radio1.setChannel(76);
+radio2.begin(); radio2.setChannel(96);
+radio3.begin(); radio3.setChannel(116);</pre></div>
+<div class="snip"><header><h3>3. CC1101 (Python)</h3><button type="button" data-copy="c3">Copy</button></header>
+<p>This uses the <code>cc1101</code> package from PyPI.</p>
+<pre id="c3">import cc1101
+
+with cc1101.CC1101(spi_bus=1, spi_chip_select=1) as radio:
+    print(radio)   # GDO0 on GPIO27, GDO2 on GPIO26</pre></div>
+</div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+<h2>Before you power up</h2>
+<ul class="rules">
+<li><b>Use 3.3 V only.</b> Both module types are damaged by 5 V on VCC.</li>
+<li><b>Power the radios from their own regulator</b>, such as an AMS1117-3.3 fed from the Pi's 5 V pin. A PA+LNA nRF24 can draw over 100 mA in bursts while transmitting, so the Pi's 3.3 V pin is not enough for three.</li>
+<li><b>Join all the grounds:</b> the Pi, the regulator and all four modules.</li>
+<li><b>Solder a 10–100 µF capacitor across VCC and GND</b> right at each nRF24. Without it, modules often reset or stop responding.</li>
+<li><b>Keep SPI wires under about 15 cm.</b> If transfers are unreliable, lower the SPI clock speed.</li>
+<li><b>Give each nRF24 a different channel</b> so the three radios don't interfere with each other.</li>
+<li><b>Check the CC1101 pin order on your board.</b> Clone boards differ, so match the silkscreen, not a photo.</li>
+<li><b>Sharing MISO is safe.</b> Both chips release the line when their CSN is high, as long as you leave the CC1101's GDO1 setting at its default.</li>
+<li><b>GPIO18 is also the PCM/I2S audio pin,</b> so don't use an I2S audio board at the same time.</li>
+</ul>
+</div></section>
+
+<script>
+{
+const PI={1:'3V3',2:'5V',3:'GPIO2',4:'5V',5:'GPIO3',6:'GND',7:'GPIO4',8:'GPIO14',9:'GND',10:'GPIO15',11:'GPIO17',12:'GPIO18',13:'GPIO27',14:'GND',15:'GPIO22',16:'GPIO23',17:'3V3',18:'GPIO24',19:'GPIO10',20:'GND',21:'GPIO9',22:'GPIO25',23:'GPIO11',24:'GPIO8',25:'GND',26:'GPIO7',27:'ID_SD',28:'ID_SC',29:'GPIO5',30:'GND',31:'GPIO6',32:'GPIO12',33:'GPIO13',34:'GND',35:'GPIO19',36:'GPIO16',37:'GPIO26',38:'GPIO20',39:'GND',40:'GPIO21'};
+const MODS=[
+ {id:'n1',short:'nRF1',name:'nRF24L01+ #1',kind:'nrf',bus:0,cs:0,sig:{SCK:23,MOSI:19,MISO:21,CSN:24,CE:15,IRQ:16}},
+ {id:'n2',short:'nRF2',name:'nRF24L01+ #2',kind:'nrf',bus:0,cs:1,sig:{SCK:23,MOSI:19,MISO:21,CSN:26,CE:18,IRQ:22}},
+ {id:'n3',short:'nRF3',name:'nRF24L01+ #3',kind:'nrf',bus:1,cs:0,sig:{SCK:40,MOSI:38,MISO:35,CSN:12,CE:29,IRQ:31}},
+ {id:'cc',short:'CC',name:'CC1101',kind:'cc',bus:1,cs:1,sig:{SCK:40,MOSI:38,MISO:35,CSN:11,CE:13,IRQ:37}}];
+const ROLES=['VCC','GND','SCK','MOSI','MISO','CSN','CE','IRQ'];
+const CLS={VCC:'v33',GND:'gnd',SCK:'sck',MOSI:'mosi',MISO:'miso',CSN:'csn',CE:'ce',IRQ:'irq'};
+const NUM={GND:1,VCC:2,CE:3,CSN:4,SCK:5,MOSI:6,MISO:7,IRQ:8};
+const CCL={VCC:'VCC',GND:'GND',SCK:'SCK',MOSI:'SI (MOSI)',MISO:'SO (MISO)',CSN:'CSN',CE:'GDO0',IRQ:'GDO2'};
+const lbl=(m,r)=>m.kind==='cc'?CCL[r]:r;
+const dev=m=>`/dev/spidev${m.bus}.${m.cs}`;
+
+const ROLE={2:['5 V → reg IN','v5'],6:['GND rail','gnd']};
+MODS.forEach(m=>{
+ for(const r of ['SCK','MOSI','MISO']) ROLE[m.sig[r]]=[`SPI${m.bus} ${r==='SCK'?'SCLK':r}`,CLS[r]];
+ ROLE[m.sig.CSN]=[`${m.short} CSN`,'csn'];
+ ROLE[m.sig.CE]=[`${m.short} ${m.kind==='cc'?'GDO0':'CE'}`,'ce'];
+ ROLE[m.sig.IRQ]=[`${m.short} ${m.kind==='cc'?'GDO2':'IRQ'}`,'irq'];
+});
+
+/* ---------- schematic ---------- */
+const T=40,PITCH=206,HDR=30,ROW=18,MH=184,MX=470,MW=330,PL=30,PR=240;
+const X={MISO:300,MOSI:325,SCK:350,VCC:410,GND:435};
+const YV=897,YG=965,REG={x:275,y:865,w:100,h:65};
+const py=(i,j)=>T+i*PITCH+HDR+j*ROW+9;
+
+const V=[],H=[],dots=[],stubs=[];
+[0,1].forEach(b=>['SCK','MOSI','MISO'].forEach(r=>{const j=ROLES.indexOf(r);V.push({x:X[r],y1:py(2*b,j),y2:py(2*b+1,j),c:CLS[r],net:r+b})}));
+V.push({x:X.VCC,y1:py(0,0),y2:YV,c:'v33',net:'V'});
+V.push({x:X.GND,y1:py(0,1),y2:YG,c:'gnd',net:'G'});
+V.push({x:REG.x+REG.w/2,y1:REG.y+REG.h,y2:YG,c:'gnd',net:'G'});
+
+MODS.forEach((m,i)=>ROLES.forEach((r,j)=>{
+ const y=py(i,j),c=CLS[r];
+ if(r==='VCC'||r==='GND'){const n=r==='VCC'?'V':'G';H.push({x1:X[r],x2:MX,y,c,net:n});if(i>0)dots.push([X[r],y,c]);return}
+ if(r==='SCK'||r==='MOSI'||r==='MISO'){
+  const net=r+m.bus;
+  if(i%2===0){H.push({x1:PR,x2:MX,y,c,net});dots.push([X[r],y,c]);stubs.push({y,pin:m.sig[r]})}
+  else H.push({x1:X[r],x2:MX,y,c,net});
+  return}
+ H.push({x1:PR,x2:MX,y,c,net:r+i});stubs.push({y,pin:m.sig[r]});
+}));
+H.push({x1:PR,x2:REG.x,y:YV,c:'v5',net:'5'});stubs.push({y:YV,pin:2});
+H.push({x1:REG.x+REG.w,x2:X.VCC,y:YV,c:'v33',net:'V'});
+H.push({x1:PR,x2:X.GND,y:YG,c:'gnd',net:'G'});stubs.push({y:YG,pin:6});
+dots.push([REG.x+REG.w/2,YG,'gnd']);
+
+const hop=h=>{
+ const xs=V.filter(v=>v.net!==h.net&&v.x>h.x1+1&&v.x<h.x2-1&&h.y>v.y1+1&&h.y<v.y2-1).map(v=>v.x).sort((a,b)=>a-b);
+ let d=`M${h.x1} ${h.y}`;
+ for(const x of xs)d+=` L${x-5} ${h.y} A5 5 0 0 1 ${x+5} ${h.y}`;
+ return d+` L${h.x2} ${h.y}`;
+};
+
+let s='';
+// Pi block
+s+=`<rect class="blk" x="${PL}" y="${T}" width="${PR-PL}" height="${YG+22-T}" rx="6"/>`;
+s+=`<text class="big" x="${PL+12}" y="${T+24}">Raspberry Pi</text><text class="g" x="${PL+12}" y="${T+42}">40-pin header, pin no. boxed</text>`;
+for(const st of stubs){
+ const [rt,c]=ROLE[st.pin];
+ s+=`<text class="g" x="${PL+12}" y="${st.y+4}">${PI[st.pin]}</text>`;
+ s+=`<text class="b tf c-${c}" x="${PR-40}" y="${st.y+4}" text-anchor="end">${rt}</text>`;
+ s+=`<rect class="pbox" x="${PR-32}" y="${st.y-9}" width="26" height="18" rx="3"/><text class="b" x="${PR-19}" y="${st.y+4}" text-anchor="middle">${st.pin}</text>`;
+}
+// modules
+MODS.forEach((m,i)=>{
+ const top=T+i*PITCH;
+ s+=`<rect class="blk" x="${MX}" y="${top}" width="${MW}" height="${MH}" rx="6"/>`;
+ s+=`<text class="big" x="${MX+12}" y="${top+20}">${m.name}</text><text class="mono g" x="${MX+MW-12}" y="${top+19}" text-anchor="end">${dev(m)}</text>`;
+ s+=`<line class="rule" x1="${MX}" x2="${MX+MW}" y1="${top+HDR-2}" y2="${top+HDR-2}"/><line class="rule" x1="${MX+118}" x2="${MX+118}" y1="${top+HDR-2}" y2="${top+MH}"/>`;
+ ROLES.forEach((r,j)=>{
+  const y=py(i,j);
+  if(m.kind==='nrf')s+=`<text class="g" x="${MX+16}" y="${y+4}" text-anchor="middle">${NUM[r]}</text>`;
+  s+=`<text class="b" x="${MX+30}" y="${y+4}">${lbl(m,r)}</text>`;
+ });
+ const info=m.kind==='nrf'
+  ?[[`SPI${m.bus}, chip select ${m.cs}`],[`CE on ${PI[m.sig.CE]}, IRQ on ${PI[m.sig.IRQ]}`],[`RF24 radio(${PI[m.sig.CE].slice(4)}, ${m.bus*10+m.cs})`,'mono'],['Solder 10–100 µF across','g'],['VCC and GND at the module','g']]
+  :[[`SPI${m.bus}, chip select ${m.cs}`],[`GDO0 on ${PI[m.sig.CE]}, GDO2 on ${PI[m.sig.IRQ]}`],['CC1101(spi_bus=1,','mono'],['  spi_chip_select=1)','mono'],['Pin order varies by board:','g'],['match the silkscreen','g']];
+ info.forEach(([t,c],k)=>{s+=`<text class="${c||''}" x="${MX+130}" y="${top+52+k*21}" xml:space="preserve">${t}</text>`});
+});
+// regulator
+s+=`<rect class="blk" x="${REG.x}" y="${REG.y}" width="${REG.w}" height="${REG.h}" rx="5"/>`;
+s+=`<text class="b" x="${REG.x+REG.w/2}" y="${REG.y+17}" text-anchor="middle">3.3 V regulator</text>`;
+s+=`<text class="g" x="${REG.x+6}" y="${YV+4}">IN</text><text class="g" x="${REG.x+REG.w-6}" y="${YV+4}" text-anchor="end">OUT</text><text class="g" x="${REG.x+REG.w/2}" y="${REG.y+REG.h-6}" text-anchor="middle">GND</text>`;
+s+=`<text class="b tf c-v5" x="${(PR+REG.x)/2}" y="${YV-7}" text-anchor="middle">5 V</text><text class="b tf c-v33" x="${X.VCC-4}" y="${YV+18}" text-anchor="end">3.3 V</text>`;
+s+=`<text class="g" x="${X.GND+8}" y="${YG+4}">common GND</text>`;
+// wires
+for(const v of V)s+=`<line class="w c-${v.c}" x1="${v.x}" x2="${v.x}" y1="${v.y1}" y2="${v.y2}"/>`;
+for(const h of H)s+=`<path class="w c-${h.c}" d="${hop(h)}"/>`;
+for(const [x,y,c] of dots)s+=`<circle class="dot c-${c}" cx="${x}" cy="${y}" r="3.8"/>`;
+MODS.forEach((m,i)=>ROLES.forEach((r,j)=>{s+=`<rect class="pin" x="${MX-3}" y="${py(i,j)-3}" width="6" height="6"/>`}));
+for(const st of stubs)s+=`<rect class="pin" x="${PR-3}" y="${st.y-3}" width="6" height="6"/>`;
+document.getElementById('sch').innerHTML=s;
+
+/* ---------- header map ---------- */
+let h=`<text class="g" x="176" y="22" text-anchor="end">inner row</text><text class="g" x="204" y="22">board edge</text>`;
+for(let r=0;r<20;r++)for(const side of [0,1]){
+ const pin=2*r+1+side,x=side?210:170,y=44+r*30,role=ROLE[pin],name=PI[pin];
+ const cls=role?`hp c-${role[1]}`:'hu';
+ h+=pin===1?`<rect class="${cls}" x="${x-11}" y="${y-11}" width="22" height="22" rx="2"/>`:`<circle class="${cls}" cx="${x}" cy="${y}" r="11.5"/>`;
+ h+=`<text class="${role?'hn':'hnu'}" x="${x}" y="${y+4}" text-anchor="middle">${pin}</text>`;
+ const nm=`<tspan class="g">${name}</tspan>`,rl=role?`<tspan class="b tf c-${role[1]}">${role[0]}</tspan>`:'';
+ h+=side?`<text x="232" y="${y+4}">${rl}${role?'  ':''}${nm}</text>`:`<text x="148" y="${y+4}" text-anchor="end" xml:space="preserve">${nm}${role?'  ':''}${rl}</text>`;
+}
+document.getElementById('hdr').innerHTML=h;
+
+/* ---------- wire list ---------- */
+let saved={};
+try{saved=JSON.parse(localStorage.getItem('pi-radio-wires')||'{}')}catch(e){saved={}}
+const save=()=>{try{localStorage.setItem('pi-radio-wires',JSON.stringify(saved))}catch(e){}};
+const dest=(m,i,r)=>{
+ if(r==='VCC')return['3.3 V regulator OUT','—'];
+ if(r==='GND')return['Common ground','6'];
+ const p=m.sig[r],shared=['SCK','MOSI','MISO'].includes(r)&&i%2===1?`, shared with ${MODS[i-1].name.replace('nRF24L01+ ','nRF ')}`:'';
+ return[`${PI[p]} (${ROLE[p][0]})${shared}`,String(p)];
+};
+document.getElementById('cards').innerHTML=MODS.map((m,i)=>`<article class="card"><h3>${m.name}</h3><p class="sub">SPI${m.bus}, chip select ${m.cs}, <code>${dev(m)}</code></p>
+<table><thead><tr><th></th><th>Module pin</th><th>Goes to</th><th class="n">Pi pin</th></tr></thead><tbody>${ROLES.map(r=>{const [d,p]=dest(m,i,r),id=`${m.id}-${r}`;
+return `<tr class="${saved[id]?'done':''}"><td class="ck"><label><input type="checkbox" id="ck-${id}" data-k="${id}" ${saved[id]?'checked':''} aria-label="${m.name} ${lbl(m,r)} connected"></label></td><td><span class="sw c-${CLS[r]}"></span>${m.kind==='nrf'?`<span class="pn">${NUM[r]}</span>`:''}${lbl(m,r)}</td><td>${d}</td><td class="n">${p}</td></tr>`}).join('')}</tbody></table></article>`).join('');
+const prog=()=>{document.getElementById('prog').textContent=`${Object.values(saved).filter(Boolean).length} of 32 wires done`};
+document.getElementById('cards').addEventListener('change',ev=>{
+ const k=ev.target.dataset.k;if(!k)return;
+ saved[k]=ev.target.checked;ev.target.closest('tr').classList.toggle('done',ev.target.checked);save();prog();
+});
+document.getElementById('reset').addEventListener('click',()=>{
+ saved={};save();document.querySelectorAll('#cards input').forEach(c=>{c.checked=false;c.closest('tr').classList.remove('done')});prog();
+});
+prog();
+
+/* ---------- copy ---------- */
+document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',async()=>{
+ const el=document.getElementById(b.dataset.copy);
+ try{await navigator.clipboard.writeText(el.textContent);b.textContent='Copied'}
+ catch(e){const r=document.createRange();r.selectNodeContents(el);const sel=getSelection();sel.removeAllRanges();sel.addRange(r);b.textContent='Selected, press Ctrl+C'}
+ setTimeout(()=>{b.textContent='Copy'},1800);
+}));
+}
+</script>
+</body>
+</html>

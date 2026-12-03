@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nRFBox wiring</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;600;700&family=Barlow:wght@400;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a technical wiring sheet to print and wire from
+   IDEA an electrical drawing set: schematic, pin table, wire list
+   PICTURE the schematic, every wire from ESP32 pin to module pin
+   COLOUR white sheet, near-black ink, one colour per signal
+   TYPE Barlow Semi Condensed drawing lettering + Barlow text, JetBrains Mono code
+   LAYOUT schematic left, pin table right; stacks below 1000px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1418);--plate:light-dark(#ffffff,#121a20);--ink:light-dark(#14202a,#e5ecf1);--mute:light-dark(#5b6670,#97a3ad);--line:light-dark(#d3d9de,#2b363f);--soft:light-dark(#f2f4f6,#19232b);
+--sck:light-dark(#bf6c00,#f3a73a);--mosi:light-dark(#1d5fd0,#76a8ff);--miso:light-dark(#07857a,#3fd0bb);--csn:light-dark(#ad2280,#f27ac9);--ce:light-dark(#2b8a3a,#6fd27e);--i2c:light-dark(#7a4bd0,#b79af5);--v33:light-dark(#d11f2f,#ff6c75);--gnd:var(--ink)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin-inline:auto}
+.alt{background:var(--soft)}
+h1,h2,h3{font-family:"Barlow Semi Condensed",Barlow,sans-serif;line-height:1.05;letter-spacing:-.01em;margin:0}
+h1{font-size:clamp(30px,4.2vw,46px);font-weight:700;text-wrap:balance;max-width:24ch}
+h2{font-size:27px;font-weight:700;margin-bottom:12px}
+h3{font-size:20px;font-weight:700}
+.head{padding-bottom:12px}
+.lede{font-size:17px;max-width:70ch;margin:14px 0 18px}
+.flag{display:flex;gap:12px;align-items:flex-start;background:color-mix(in srgb,var(--v33) 12%,var(--bg));border:1px solid color-mix(in srgb,var(--v33) 40%,var(--line));border-radius:8px;padding:12px 14px;max-width:72ch;font-size:15px;margin:4px 0 18px}
+.flag b{font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;list-style:none;padding:0;margin:0;font:600 15px "Barlow Semi Condensed",sans-serif}
+.legend li{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.legend i{display:inline-block;width:26px;height:0;border-top:3px solid var(--c)}
+.c-sck{--c:var(--sck)}.c-mosi{--c:var(--mosi)}.c-miso{--c:var(--miso)}.c-csn{--c:var(--csn)}.c-ce{--c:var(--ce)}.c-i2c{--c:var(--i2c)}.c-v33{--c:var(--v33)}.c-gnd{--c:var(--gnd)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:32px;align-items:start}
+.sheet{margin:0;background:var(--plate);border:1.5px solid var(--ink);border-radius:4px;padding:16px;box-shadow:0 0 0 4px var(--plate),0 0 0 5px var(--line)}
+.scroll{overflow-x:auto}
+#sch{display:block;width:100%;min-width:640px;height:auto}
+aside{position:sticky;top:16px}
+aside h2{font-size:21px;margin-bottom:4px}
+figcaption{font-size:15px;color:var(--mute);margin-top:10px;max-width:70ch}
+svg text{font-family:"Barlow Semi Condensed",sans-serif;font-size:13px;fill:var(--ink)}
+svg .g{fill:var(--mute)}
+svg .b{font-weight:600}
+svg .big{font-size:17px;font-weight:700}
+svg .mono{font-family:"JetBrains Mono",monospace;font-size:11.5px}
+.blk{fill:var(--plate);stroke:var(--ink);stroke-width:1.5}
+.rule{stroke:var(--line);stroke-width:1}
+.pbox{fill:var(--soft);stroke:var(--line)}
+.pin{fill:var(--ink)}
+.w{fill:none;stroke:var(--c);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.dot{fill:var(--c)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:600;color:var(--mute);font-size:13px;border-bottom:1.5px solid var(--ink);padding:6px 8px}
+td{border-bottom:1px solid var(--line);padding:6px 8px;vertical-align:middle}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.ck{width:44px;padding:0}
+td.ck label{display:flex;align-items:center;justify-content:center;width:44px;height:40px;cursor:pointer}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--ce);margin:0}
+tr.done td:not(.ck){color:var(--mute);text-decoration:line-through;text-decoration-color:var(--line)}
+.sw{display:inline-block;width:12px;height:12px;border-radius:2px;background:var(--c);margin-right:8px;vertical-align:-1px}
+.pn{color:var(--mute);font-variant-numeric:tabular-nums;margin-right:6px}
+.note{color:var(--mute);font-size:14px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin:0 0 18px}
+#prog{font-weight:600;white-space:nowrap}
+button{font:600 15px Barlow,sans-serif;color:var(--ink);background:var(--plate);border:1.5px solid var(--ink);border-radius:6px;min-height:44px;padding:0 16px;cursor:pointer}
+button:hover{background:var(--soft)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--mosi);outline-offset:2px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:20px}
+.card{background:var(--plate);border:1px solid var(--line);border-radius:6px;padding:16px 16px 8px}
+.sub{margin:2px 0 10px;color:var(--mute);font-size:15px}
+.code{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:20px}
+.snip{background:var(--plate);border:1px solid var(--line);border-radius:6px;padding:14px 16px}
+.snip header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
+.snip p{margin:0 0 8px;font-size:15px;color:var(--mute)}
+pre{overflow-x:auto;margin:0;background:var(--soft);border-radius:4px;padding:12px 14px;font:13px/1.6 "JetBrains Mono",monospace}
+code{font-family:"JetBrains Mono",monospace;overflow-wrap:anywhere}
+.rules{columns:2 320px;column-gap:40px;padding-left:20px;margin:0}
+.rules li{margin-bottom:10px;break-inside:avoid}
+.rules b{font-weight:600}
+@media(max-width:1000px){.top{grid-template-columns:minmax(0,1fr)}aside{position:static;max-width:460px}}
+@media(max-width:600px){table{font-size:14px}th,td{padding:6px 4px}.sheet{padding:10px}}
+@media print{:root{color-scheme:light}body{background:#fff}.band{padding:12px 0}.alt{background:#fff}button{display:none}.top{grid-template-columns:minmax(0,1fr) 280px}#sch{min-width:0}aside{position:static}.sheet,.card,.snip{break-inside:avoid}.wires{break-before:page}}
+</style>
+</head>
+<body>
+<header class="band head"><div class="wrap">
+<h1>Wiring three nRF24L01+ to an ESP32 for nRFBox</h1>
+<p class="lede">These are the exact pins from nRFBox's <code>config.h</code>. All three radios share one SPI bus (SCK, MOSI, MISO) and each gets its own CE and CSN pin. The screen is an I2C OLED, not an SPI TFT.</p>
+<div class="flag"><span>&#9888;</span><div><b>nRFBox does not use your CC1101.</b> Its firmware drives three nRF24L01+ modules only, so the CC1101 stays unconnected here. For the CC1101 you'd run Bruce instead, where you choose the CC1101 pins in the on-screen menu rather than from a fixed diagram.</div></div>
+<ul class="legend">
+<li class="c-sck"><i></i>SCK (GPIO18)</li>
+<li class="c-mosi"><i></i>MOSI (GPIO23)</li>
+<li class="c-miso"><i></i>MISO (GPIO19)</li>
+<li class="c-csn"><i></i>CSN</li>
+<li class="c-ce"><i></i>CE</li>
+<li class="c-i2c"><i></i>I2C (OLED)</li>
+<li class="c-v33"><i></i>3.3 V</li>
+<li class="c-gnd"><i></i>GND</li>
+</ul>
+</div></header>
+
+<main class="band" style="padding-top:20px"><div class="wrap top">
+<figure class="sheet">
+<div class="scroll"><svg id="sch" viewBox="0 0 760 772" role="img" aria-label="Schematic: an ESP32 dev board wired to three nRF24L01+ modules sharing one SPI bus, plus an I2C OLED, all powered from a separate 3.3 volt regulator."></svg></div>
+<figcaption>A dot means wires are joined. The SCK, MOSI and MISO wires each branch to all three radios; 3.3&nbsp;V and GND likewise feed every module. IRQ is left unconnected.</figcaption>
+</figure>
+<aside>
+<figure class="sheet">
+<h2>Pins used</h2>
+<table><thead><tr><th>ESP32</th><th>Goes to</th></tr></thead><tbody id="pt"></tbody></table>
+<figcaption>Source: nRFBox <code>config.h</code>. GPIO18/19/23 are the ESP32's hardware VSPI pins.</figcaption>
+</figure>
+</aside>
+</div></main>
+
+<section class="band alt wires"><div class="wrap">
+<h2>Wire list</h2>
+<div class="bar"><span id="prog"></span><button id="reset" type="button">Clear ticks</button><span class="note">Tick each wire as you connect it. Saved in this browser only.</span></div>
+<div class="cards" id="cards"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Before you power up</h2>
+<ul class="rules">
+<li><b>Use 3.3 V only.</b> 5 V on an nRF24's VCC destroys it.</li>
+<li><b>Power the three radios from their own 3.3 V regulator,</b> not the ESP32's 3V3 pin. The ESP32's Wi-Fi plus three PA+LNA radios is more than a dev board's onboard regulator can supply, and brown-outs are the usual cause of "radio not responding".</li>
+<li><b>Solder a 10&ndash;100 &micro;F capacitor across VCC and GND</b> at each nRF24 module. This is still needed on an ESP32; it has nothing to do with the host board.</li>
+<li><b>Join all grounds:</b> ESP32, regulator and all modules share one GND.</li>
+<li><b>GPIO2 and GPIO15 are strapping pins.</b> nRFBox uses them for radio C deliberately; just don't hold those lines low at power-up, and flash with the modules settled.</li>
+<li><b>GPIO5 is shared</b> between radio A's CE and the SD card CS in nRFBox. That's by design &mdash; the SD slot is only read during firmware updates, not while the radios run.</li>
+<li><b>Fit antennas before transmitting.</b> A PA+LNA module transmitting into an empty SMA connector can damage its amplifier.</li>
+<li><b>Keep SPI wires short</b> (under ~15&nbsp;cm). If a radio is flaky, lower the SPI speed.</li>
+</ul>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+<h2>nRFBox pin reference</h2>
+<div class="code">
+<div class="snip"><header><h3>config.h (nRFBox)</h3><button type="button" data-copy="c1">Copy</button></header>
+<p>The authoritative pin map. Match your wiring to these.</p>
+<pre id="c1">// Shared SPI bus (ESP32 VSPI)
+//   SCK  = GPIO18
+//   MOSI = GPIO23
+//   MISO = GPIO19
+
+// nRF24-specific Pins
+#define NRF_CE_PIN_A    5
+#define NRF_CSN_PIN_A   17
+#define NRF_CE_PIN_B    16
+#define NRF_CSN_PIN_B   4
+#define NRF_CE_PIN_C    15
+#define NRF_CSN_PIN_C   2
+
+// OLED SSD1306 over I2C
+//   SDA = GPIO21
+//   SCL = GPIO22</pre></div>
+<div class="snip"><header><h3>If you want the CC1101: use Bruce</h3></header>
+<p>Bruce's generic ESP32 build sets <code>ALLOW_ALL_GPIO_FOR_IR_RF</code>, so you pick the CC1101's SCK, MISO, MOSI, CS and GDO0 pins in the Bruce menu at runtime rather than wiring to fixed pins. It drives one CC1101 and one nRF24, not three. Say the word and I'll lay out a Bruce-specific diagram.</p></div>
+</div>
+</div></section>
+
+<script>
+{
+const SH={SCK:18,MOSI:23,MISO:19};
+const NRF=[
+ {id:'a',name:'nRF24L01+ A',ce:5,csn:17},
+ {id:'b',name:'nRF24L01+ B',ce:16,csn:4},
+ {id:'c',name:'nRF24L01+ C',ce:15,csn:2}];
+const OLED={SDA:21,SCL:22};
+const ROLES=['VCC','GND','CE','CSN','SCK','MOSI','MISO','IRQ'];
+const CLS={VCC:'v33',GND:'gnd',CE:'ce',CSN:'csn',SCK:'sck',MOSI:'mosi',MISO:'miso',IRQ:'irq',SDA:'i2c',SCL:'i2c'};
+const NUM={GND:1,VCC:2,CE:3,CSN:4,SCK:5,MOSI:6,MISO:7,IRQ:8};
+
+/* ---------- pin table ---------- */
+const PT=[['GPIO18','SCK &mdash; all three radios','sck'],['GPIO23','MOSI &mdash; all three radios','mosi'],['GPIO19','MISO &mdash; all three radios','miso'],
+['GPIO5','Radio A &middot; CE','ce'],['GPIO17','Radio A &middot; CSN','csn'],['GPIO16','Radio B &middot; CE','ce'],['GPIO4','Radio B &middot; CSN','csn'],['GPIO15','Radio C &middot; CE','ce'],['GPIO2','Radio C &middot; CSN','csn'],
+['GPIO21','OLED &middot; SDA','i2c'],['GPIO22','OLED &middot; SCL','i2c'],['3V3','VCC &mdash; via regulator','v33'],['GND','Common ground','gnd']];
+document.getElementById('pt').innerHTML=PT.map(([p,d,c])=>`<tr><td class="n"><span class="sw c-${c}"></span>${p}</td><td>${d}</td></tr>`).join('');
+
+/* ---------- schematic ---------- */
+const EX=28,EW=186,ET=40,MX=468,MW=256,ROW=17,PITCH=168,HDR=28,EB=744;
+const X={MISO:296,MOSI:318,SCK:340,SDA:296,SCL:318,VCC:402,GND:426};
+const py=(i,j)=>ET+i*PITCH+HDR+j*ROW+9;
+const OROWS=['VCC','GND','SCL','SDA'];
+const OY=ET+3*PITCH+6;
+const oy=k=>OY+HDR+k*ROW+9;
+const YV=EB-42,YG=EB-16,REG={x:250,y:EB-92,w:120,h:50};
+
+// ESP32-side stubs: one per distinct GPIO we drive
+const left=[];
+['SCK','MOSI','MISO'].forEach(r=>left.push({gpio:SH[r],y:py(0,ROLES.indexOf(r)),net:r,c:CLS[r]}));
+NRF.forEach((m,i)=>{left.push({gpio:m.csn,y:py(i,ROLES.indexOf('CSN')),net:'CSN'+i,c:'csn'});left.push({gpio:m.ce,y:py(i,ROLES.indexOf('CE')),net:'CE'+i,c:'ce'});});
+left.push({gpio:OLED.SDA,y:oy(3),net:'SDA',c:'i2c'},{gpio:OLED.SCL,y:oy(2),net:'SCL',c:'i2c'});
+left.push({gpio:'3V3',y:EB-120,net:'V',c:'v33'},{gpio:'GND',y:EB-96,net:'G',c:'gnd'});
+left.sort((a,b)=>a.y-b.y);
+
+let s='';
+// ESP32 block
+s+=`<rect class="blk" x="${EX}" y="${ET}" width="${EW}" height="${EB-ET}" rx="6"/>`;
+s+=`<text class="big" x="${EX+12}" y="${ET+24}">ESP32 dev board</text><text class="g" x="${EX+12}" y="${ET+42}">pin &rarr; signal</text>`;
+
+// module blocks
+const drawMod=(top,name,rows,nrf)=>{
+ const h=rows.length*ROW+HDR+6;
+ s+=`<rect class="blk" x="${MX}" y="${top}" width="${MW}" height="${h}" rx="6"/>`;
+ s+=`<text class="big" x="${MX+12}" y="${top+20}">${name}</text>`;
+ s+=`<line class="rule" x1="${MX}" x2="${MX+MW}" y1="${top+HDR-2}" y2="${top+HDR-2}"/>`;
+ rows.forEach((r,j)=>{const y=top+HDR+j*ROW+9;
+  if(nrf)s+=`<text class="g" x="${MX+16}" y="${y+4}" text-anchor="middle">${NUM[r]||''}</text>`;
+  s+=`<text class="b" x="${MX+28}" y="${y+4}">${r}${r==='IRQ'?'  &mdash; not used':''}</text>`;
+  s+=`<rect class="pin" x="${MX-3}" y="${y-3}" width="6" height="6"/>`;});
+ return h;
+};
+NRF.forEach((m,i)=>drawMod(ET+i*PITCH,m.name,ROLES,true));
+drawMod(OY,'OLED SSD1306 (I2C)',OROWS,false);
+
+// regulator
+s+=`<rect class="blk" x="${REG.x}" y="${REG.y}" width="${REG.w}" height="${REG.h}" rx="5"/>`;
+s+=`<text class="b" x="${REG.x+REG.w/2}" y="${REG.y+20}" text-anchor="middle">3.3 V regulator</text>`;
+s+=`<text class="g" x="${REG.x+6}" y="${REG.y+REG.h-7}">5V in</text><text class="g" x="${REG.x+REG.w-6}" y="${REG.y+REG.h-7}" text-anchor="end">3.3V out</text>`;
+
+// ESP32 stub labels + pins
+for(const p of left){
+ s+=`<rect class="pbox" x="${EX+EW-46}" y="${p.y-9}" width="40" height="18" rx="3"/><text class="b mono" x="${EX+EW-26}" y="${p.y+4}" text-anchor="middle">${p.gpio}</text>`;
+ s+=`<rect class="pin" x="${EX+EW-3}" y="${p.y-3}" width="6" height="6"/>`;
+}
+
+const wire=(c,d)=>s+=`<path class="w c-${c}" d="${d}"/>`;
+const dot=(c,x,y)=>s+=`<circle class="dot c-${c}" cx="${x}" cy="${y}" r="3.6"/>`;
+
+// SCK/MOSI/MISO buses: ESP32 -> trunk -> branch to each radio
+['SCK','MOSI','MISO'].forEach(r=>{
+ const c=CLS[r],x=X[r],src=left.find(p=>p.net===r),ys=NRF.map((m,i)=>py(i,ROLES.indexOf(r)));
+ wire(c,`M${EX+EW} ${src.y} L${x} ${src.y} L${x} ${ys[ys.length-1]}`);
+ ys.forEach((y,i)=>{wire(c,`M${x} ${y} L${MX} ${y}`);if(i>0)dot(c,x,y);});
+});
+// CE / CSN direct
+NRF.forEach((m,i)=>['CE','CSN'].forEach(r=>{
+ const y=py(i,ROLES.indexOf(r)),c=CLS[r],src=left.find(p=>p.net===r+i),bx=MX-16-(r==='CSN'?7:0);
+ wire(c,`M${EX+EW} ${src.y} L${bx} ${src.y} L${bx} ${y} L${MX} ${y}`);
+}));
+// I2C to OLED
+[['SDA',3],['SCL',2]].forEach(([r,k])=>{const y=oy(k),c='i2c',src=left.find(p=>p.net===r),bx=X[r];
+ wire(c,`M${EX+EW} ${src.y} L${bx} ${src.y} L${bx} ${y} L${MX} ${y}`);});
+// VCC bus: regulator out + ESP32 3V3 stub -> trunk -> every module VCC
+{const x=X.VCC,vcc=[...NRF.map((m,i)=>py(i,0)),oy(0)],src=left.find(p=>p.net==='V');
+ wire('v33',`M${EX+EW} ${src.y} L${x} ${src.y} L${x} ${vcc[vcc.length-1]}`);
+ wire('v33',`M${REG.x+REG.w} ${REG.y+REG.h/2} L${x} ${REG.y+REG.h/2}`);dot('v33',x,REG.y+REG.h/2);
+ vcc.forEach((y,i)=>{wire('v33',`M${x} ${y} L${MX} ${y}`);if(i>0)dot('v33',x,y);});
+ dot('v33',x,src.y);}
+// GND bus
+{const x=X.GND,gnd=[...NRF.map((m,i)=>py(i,1)),oy(1)],src=left.find(p=>p.net==='G');
+ wire('gnd',`M${EX+EW} ${src.y} L${x} ${src.y} L${x} ${YG}`);
+ wire('gnd',`M${REG.x+REG.w/2} ${REG.y+REG.h} L${REG.x+REG.w/2} ${YG} L${x} ${YG}`);dot('gnd',x,YG);
+ gnd.forEach((y,i)=>{wire('gnd',`M${x} ${y} L${MX} ${y}`);if(i>0)dot('gnd',x,y);});
+ dot('gnd',x,src.y);}
+
+document.getElementById('sch').innerHTML=s;
+
+/* ---------- wire list ---------- */
+let saved={};
+try{saved=JSON.parse(localStorage.getItem('nrfbox-wires')||'{}')}catch(e){saved={}}
+const save=()=>{try{localStorage.setItem('nrfbox-wires',JSON.stringify(saved))}catch(e){}};
+const esp=r=>({SCK:'GPIO18',MOSI:'GPIO23',MISO:'GPIO19'}[r]);
+const rowsFor=(m,i)=>[
+ ['VCC','3.3 V regulator out','v33'],['GND','Common ground','gnd'],
+ ['CE',`GPIO${m.ce}`,'ce'],['CSN',`GPIO${m.csn}`,'csn'],
+ ['SCK',`${esp('SCK')}${i>0?' (shared)':''}`,'sck'],['MOSI',`${esp('MOSI')}${i>0?' (shared)':''}`,'mosi'],['MISO',`${esp('MISO')}${i>0?' (shared)':''}`,'miso'],
+ ['IRQ','Not connected','ce']];
+const cards=NRF.map((m,i)=>`<article class="card"><h3>${m.name}</h3><p class="sub">CE on GPIO${m.ce}, CSN on GPIO${m.csn}</p>
+<table><thead><tr><th></th><th>Module pin</th><th>ESP32</th></tr></thead><tbody>${rowsFor(m,i).map(([r,d,c])=>{const id=`${m.id}-${r}`,irq=r==='IRQ';
+return `<tr class="${saved[id]?'done':''}"><td class="ck">${irq?'':`<label><input type="checkbox" data-k="${id}" ${saved[id]?'checked':''} aria-label="${m.name} ${r}"></label>`}</td><td><span class="sw c-${c}"></span><span class="pn">${NUM[r]}</span>${r}</td><td>${d}</td></tr>`}).join('')}</tbody></table></article>`).join('');
+const oledCard=`<article class="card"><h3>OLED SSD1306</h3><p class="sub">I2C display, 4 wires</p>
+<table><thead><tr><th></th><th>Module pin</th><th>ESP32</th></tr></thead><tbody>${[['VCC','3.3 V','v33'],['GND','Common ground','gnd'],['SDA','GPIO21','i2c'],['SCL','GPIO22','i2c']].map(([r,d,c])=>{const id=`oled-${r}`;
+return `<tr class="${saved[id]?'done':''}"><td class="ck"><label><input type="checkbox" data-k="${id}" ${saved[id]?'checked':''} aria-label="OLED ${r}"></label></td><td><span class="sw c-${c}"></span>${r}</td><td>${d}</td></tr>`}).join('')}</tbody></table></article>`;
+document.getElementById('cards').innerHTML=cards+oledCard;
+const TOTAL=document.querySelectorAll('#cards input').length;
+const prog=()=>{document.getElementById('prog').textContent=`${Object.keys(saved).filter(k=>saved[k]).length} of ${TOTAL} wires done`};
+document.getElementById('cards').addEventListener('change',ev=>{const k=ev.target.dataset.k;if(!k)return;
+ saved[k]=ev.target.checked;ev.target.closest('tr').classList.toggle('done',ev.target.checked);save();prog();});
+document.getElementById('reset').addEventListener('click',()=>{saved={};save();document.querySelectorAll('#cards input').forEach(c=>{c.checked=false;c.closest('tr').classList.remove('done')});prog();});
+prog();
+
+/* ---------- copy ---------- */
+document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',async()=>{
+ const el=document.getElementById(b.dataset.copy);
+ try{await navigator.clipboard.writeText(el.textContent);b.textContent='Copied'}
+ catch(e){const r=document.createRange();r.selectNodeContents(el);const sel=getSelection();sel.removeAllRanges();sel.addRange(r);b.textContent='Selected, Ctrl+C'}
+ setTimeout(()=>{b.textContent='Copy'},1800);}));
+}
+</script>
+</body>
+</html>
